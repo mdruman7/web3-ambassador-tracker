@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web3 Ambassador Daily Tracker</title>
+  <style>
+    :root {
+      --navy: #192B42;
+      --teal: #145C74;
+      --text: #283545;
+      --muted: #55626F;
+      --border: #D4DEE4;
+      --bg: #F6F8FA;
+      --white: #FFFFFF;
+      --danger: #B42318;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px 16px 48px; line-height: 1.45; }
+    .container { max-width: 1080px; margin: 0 auto; }
+
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 2px solid var(--border); }
+    header h1 { font-size: 1.45rem; color: var(--navy); }
+    header p { font-size: 0.88rem; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button { font: inherit; font-size: 0.84rem; font-weight: 600; padding: 8px 13px; border-radius: 6px; border: 1px solid var(--border); background: var(--white); color: var(--navy); cursor: pointer; }
+    button:hover { background: #EDF2F6; }
+    button.primary { background: var(--teal); color: var(--white); border-color: var(--teal); }
+    button.primary:hover { background: #0F4A5E; }
+    button.danger { color: var(--danger); border-color: #F3C6C2; }
+    button.small { padding: 5px 10px; font-size: 0.78rem; }
+
+    .sync-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #E6F2F5; border: 1px solid #91B7C3; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: 0.82rem; }
+    .sync-bar input { flex: 1; min-width: 240px; padding: 6px 9px; font-size: 0.82rem; }
+    .sync-status { font-weight: 600; color: var(--teal); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+    .kpi-label { font-size: 0.74rem; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+    .kpi-val { font-size: 1.4rem; font-weight: 700; color: var(--navy); margin-top: 4px; }
+
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 18px; }
+    .card h2 { font-size: 0.98rem; color: var(--navy); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .top-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+    input, select { font: inherit; font-size: 0.86rem; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--white); color: var(--text); }
+    input:focus, select:focus { outline: none; border-color: var(--teal); }
+
+    .cat-box { border: 1px solid var(--border); border-radius: 7px; padding: 12px; margin-bottom: 12px; background: #FAFBFD; }
+    .cat-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .cat-title { font-size: 0.84rem; font-weight: 700; color: var(--navy); }
+    .link-row { display: grid; grid-template-columns: 1fr 110px 42px; gap: 8px; margin-bottom: 6px; }
+    @media (max-width: 560px) { .link-row { grid-template-columns: 1fr 80px 38px; } }
+
+    .note { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .toolbar input[type="text"] { flex: 1; min-width: 190px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { text-align: left; font-size: 0.73rem; text-transform: uppercase; color: var(--muted); background: #F1F5F8; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px; border-bottom: 1px solid #EAEFF3; vertical-align: top; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .link-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+    .link-item { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .link-item a { color: var(--teal); text-decoration: underline; font-weight: 500; font-size: 0.82rem; }
+    .likes-pill { font-size: 0.74rem; font-weight: 600; background: #EDF2F6; color: var(--navy); padding: 2px 7px; border-radius: 999px; }
+    .empty { text-align: center; padding: 28px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Web3 Ambassador Daily Tracker</h1>
+        <p>Daily team submission log for original X posts, official-post comments, and community engagement activity</p>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="loadSample()">Load Sample</button>
+        <button type="button" class="primary" onclick="exportCSV()">Export CSV</button>
+        <button type="button" class="danger" onclick="clearAll()">Clear All</button>
+      </div>
+    </header>
+
+    <!-- Optional Shared Team Sync Bar (Any team can connect their own Firebase DB URL) -->
+    <div class="sync-bar">
+      <strong>Shared Team Sync (Optional):</strong>
+      <input id="syncUrlInput" placeholder="Paste your Firebase Realtime DB URL (ending in /ambassadors.json) to sync across devices" />
+      <button type="button" class="small primary" onclick="connectSync()">Connect</button>
+      <button type="button" class="small" onclick="loadData()">Refresh</button>
+      <span class="sync-status" id="syncStatus">Mode: Local Browser Storage</span>
+    </div>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="card">
+      <h2>Submit Daily Ambassador Activity</h2>
+      <form id="itemForm">
+        <div class="top-fields">
+          <div class="field">
+            <label for="date">Activity Date *</label>
+            <input id="date" type="date" required />
+          </div>
+          <div class="field">
+            <label for="telegram">Telegram Handle *</label>
+            <input id="telegram" placeholder="@alex_web3" required />
+          </div>
+        </div>
+
+        <div class="cat-box">
+          <div class="cat-head">
+            <span class="cat-title">1. Original Posts Created (X / Twitter Links)</span>
+            <button type="button" class="small" onclick="addLinkRow('postsContainer')">+ Add Post Link</button>
+          </div>
+          <div id="postsContainer"></div>
+        </div>
+
+        <div class="cat-box">
+          <div class="cat-head">
+            <span class="cat-title">2. Comments on Official Project Posts</span>
+            <button type="button" class="small" onclick="addLinkRow('commentsContainer')">+ Add Comment Link</button>
+          </div>
+          <div id="commentsContainer"></div>
+        </div>
+
+        <div class="cat-box">
+          <div class="cat-head">
+            <span class="cat-title">3. Daily Community / Token Engagement Posts</span>
+            <button type="button" class="small" onclick="addLinkRow('shillContainer')">+ Add Engagement Link</button>
+          </div>
+          <div id="shillContainer"></div>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button type="submit" class="primary" id="submitBtn">Submit Daily Entry</button>
+          <span class="note">Note: X/Twitter blocks automatic browser like-scraping without a paid API key, so enter each post's current like count next to its link.</span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Daily Submissions Log</h2>
+      <div class="toolbar">
+        <label for="viewDate" style="margin-right:4px;">View Day:</label>
+        <input id="viewDate" type="date" onchange="render()" />
+        <button type="button" class="small" onclick="showAllDays()">Show All Days</button>
+        <input id="search" type="text" placeholder="Search @telegram handle or link..." oninput="render()" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Telegram</th>
+              <th>Original Posts</th>
+              <th>Official Comments</th>
+              <th>Engagement Posts</th>
+              <th class="num">Total Likes</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================
+    // STEP 1: DATA & CONFIG (Same 5-function pattern as other apps)
+    // =========================================================
+    const STORAGE_KEY = "ambassador_tracker_v1";
+    const SYNC_KEY = "ambassador_sync_url";
+    const TODAY = new Date().toISOString().slice(0, 10);
+
+    const SAMPLE = [
+      {
+        id: "a1",
+        date: TODAY,
+        telegram: "@alex_web3",
+        posts: [
+          { url: "https://x.com/example/status/189001", likes: 34 },
+          { url: "https://x.com/example/status/189002", likes: 19 }
+        ],
+        comments: [
+          { url: "https://x.com/example/status/189010", likes: 12 }
+        ],
+        shills: [
+          { url: "https://x.com/example/status/189020", likes: 27 }
+        ],
+        createdAt: Date.now()
+      },
+      {
+        id: "a2",
+        date: TODAY,
+        telegram: "@priya_ops",
+        posts: [
+          { url: "https://x.com/example/status/189105", likes: 48 }
+        ],
+        comments: [
+          { url: "https://x.com/example/status/189112", likes: 15 },
+          { url: "https://x.com/example/status/189119", likes: 9 }
+        ],
+        shills: [
+          { url: "https://x.com/example/status/189130", likes: 22 }
+        ],
+        createdAt: Date.now() - 1000
+      }
+    ];
+
+    let items = [];
+    let syncUrl = localStorage.getItem(SYNC_KEY) || "";
+
+    document.getElementById("date").value = TODAY;
+    document.getElementById("viewDate").value = TODAY;
+    if (syncUrl) document.getElementById("syncUrlInput").value = syncUrl;
+
+    function getDbBase() {
+      return syncUrl.replace(/\.json$/i, "");
+    }
+
+    function addLinkRow(containerId) {
+      const box = document.getElementById(containerId);
+      const row = document.createElement("div");
+      row.className = "link-row";
+      row.innerHTML = `
+        <input type="url" class="url-in" placeholder="https://x.com/username/status/..." />
+        <input type="number" class="likes-in" min="0" placeholder="Likes" value="0" />
+        <button type="button" class="danger small" onclick="this.parentElement.remove()">×</button>
+      `;
+      box.appendChild(row);
+    }
+
+    function resetLinkContainers() {
+      ["postsContainer", "commentsContainer", "shillContainer"].forEach(id => {
+        document.getElementById(id).innerHTML = "";
+        addLinkRow(id);
+      });
+    }
+
+    function readCategoryRows(containerId) {
+      const rows = document.getElementById(containerId).querySelectorAll(".link-row");
+      const out = [];
+      rows.forEach(r => {
+        const url = r.querySelector(".url-in").value.trim();
+        const likes = Number(r.querySelector(".likes-in").value) || 0;
+        if (url) out.push({ url, likes });
+      });
+      return out;
+    }
+
+    // =========================================================
+    // STEP 2: LOAD & SAVE (LocalStorage OR Optional Firebase Cloud)
+    // =========================================================
+    async function loadData() {
+      if (syncUrl) {
+        try {
+          const res = await fetch(`${getDbBase()}.json`);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            items = Object.entries(data)
+              .map(([id, val]) => ({ id, ...val }))
+              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          } else {
+            items = [];
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          document.getElementById("syncStatus").textContent = "Shared Cloud Sync • " + new Date().toLocaleTimeString();
+          render();
+          return;
+        } catch {
+          document.getElementById("syncStatus").textContent = "Cloud unreachable — using local copy";
+        }
+      }
+      const raw = localStorage.getItem(STORAGE_KEY);
+      items = raw ? JSON.parse(raw) : [...SAMPLE];
+      render();
+    }
+
+    async function saveData(newEntry) {
+      if (syncUrl && newEntry) {
+        const res = await fetch(`${getDbBase()}.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newEntry)
+        });
+        if (!res.ok) throw new Error("Cloud save failed (HTTP " + res.status + ")");
+        await loadData();
+      } else {
+        if (newEntry) items.unshift({ id: "a-" + Date.now(), ...newEntry });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        render();
+      }
+    }
+
+    function connectSync() {
+      const url = document.getElementById("syncUrlInput").value.trim();
+      syncUrl = url;
+      if (url) {
+        localStorage.setItem(SYNC_KEY, url);
+        loadData();
+      } else {
+        localStorage.removeItem(SYNC_KEY);
+        document.getElementById("syncStatus").textContent = "Mode: Local Browser Storage";
+        loadData();
+      }
+    }
+
+    // =========================================================
+    // STEP 3: RENDER UI (KPIs + Filtered Daily Table)
+    // =========================================================
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shortUrlLabel(url, idx) {
+      const m = url.match(/status\/(\d+)/);
+      return m ? `Post #${idx + 1} (…${m[1].slice(-4)})` : `Link #${idx + 1}`;
+    }
+
+    function sumLikes(entry) {
+      const all = [...(entry.posts || []), ...(entry.comments || []), ...(entry.shills || [])];
+      return all.reduce((s, x) => s + (Number(x.likes) || 0), 0);
+    }
+
+    function renderLinkList(arr) {
+      if (!arr || !arr.length) return `<span style="color:var(--muted);">—</span>`;
+      return `<ul class="link-list">` + arr.map((item, i) => `
+        <li class="link-item">
+          <a href="${esc(item.url)}" target="_blank" rel="noopener">${shortUrlLabel(item.url, i)}</a>
+          <span class="likes-pill">♥ ${Number(item.likes) || 0}</span>
+        </li>
+      `).join("") + `</ul>`;
+    }
+
+    function getFiltered() {
+      const day = document.getElementById("viewDate").value;
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      return items.filter(e => {
+        if (day && e.date !== day) return false;
+        if (q) {
+          const linksText = [...(e.posts || []), ...(e.comments || []), ...(e.shills || [])].map(x => x.url).join(" ");
+          if (!`${e.telegram} ${e.date} ${linksText}`.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function showAllDays() {
+      document.getElementById("viewDate").value = "";
+      render();
+    }
+
+    function render() {
+      const list = getFiltered();
+      const totalPosts = list.reduce((s, e) => s + (e.posts?.length || 0), 0);
+      const totalComments = list.reduce((s, e) => s + (e.comments?.length || 0), 0);
+      const totalShills = list.reduce((s, e) => s + (e.shills?.length || 0), 0);
+      const totalLikes = list.reduce((s, e) => s + sumLikes(e), 0);
+      const members = new Set(list.map(e => (e.telegram || "").toLowerCase())).size;
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><div class="kpi-label">Active Ambassadors</div><div class="kpi-val">${members}</div></div>
+        <div class="kpi"><div class="kpi-label">Original Posts</div><div class="kpi-val">${totalPosts}</div></div>
+        <div class="kpi"><div class="kpi-label">Comments / Engagement</div><div class="kpi-val">${totalComments} / ${totalShills}</div></div>
+        <div class="kpi"><div class="kpi-label">Total Likes</div><div class="kpi-val">${totalLikes.toLocaleString()}</div></div>
+      `;
+
+      const tbody = document.getElementById("tableBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty">No submissions for this day yet. Add an entry above or click "Show All Days".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(e => `
+        <tr>
+          <td style="white-space:nowrap;">${esc(e.date)}</td>
+          <td><strong>${esc(e.telegram)}</strong></td>
+          <td>${renderLinkList(e.posts)}</td>
+          <td>${renderLinkList(e.comments)}</td>
+          <td>${renderLinkList(e.shills)}</td>
+          <td class="num"><strong>${sumLikes(e).toLocaleString()}</strong></td>
+          <td><button type="button" class="danger small" onclick="deleteItem('${esc(e.id)}')">Del</button></td>
+        </tr>
+      `).join("");
+    }
+
+    // =========================================================
+    // STEP 4: ACTIONS (Submit, Delete, Sample, Export CSV)
+    // =========================================================
+    document.getElementById("itemForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawTg = document.getElementById("telegram").value.trim();
+      const entry = {
+        date: document.getElementById("date").value,
+        telegram: rawTg.startsWith("@") ? rawTg : "@" + rawTg,
+        posts: readCategoryRows("postsContainer"),
+        comments: readCategoryRows("commentsContainer"),
+        shills: readCategoryRows("shillContainer"),
+        createdAt: Date.now()
+      };
+
+      if (!entry.posts.length && !entry.comments.length && !entry.shills.length) {
+        alert("Please add at least one X/Twitter link in any category.");
+        return;
+      }
+
+      try {
+        await saveData(entry);
+        document.getElementById("viewDate").value = entry.date;
+        document.getElementById("telegram").value = "";
+        resetLinkContainers();
+      } catch (err) {
+        alert("Save error: " + err.message);
+      }
+    });
+
+    async function deleteItem(id) {
+      if (syncUrl) {
+        await fetch(`${getDbBase()}/${id}.json`, { method: "DELETE" });
+        await loadData();
+      } else {
+        items = items.filter(x => x.id !== id);
+        await saveData();
+      }
+    }
+
+    function loadSample() {
+      items = [...SAMPLE];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      document.getElementById("viewDate").value = TODAY;
+      render();
+    }
+
+    function clearAll() {
+      items = [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      render();
+    }
+
+    function exportCSV() {
+      const rows = getFiltered();
+      const headers = ["Date", "Telegram_Handle", "Original_Posts", "Official_Comments", "Engagement_Posts", "Total_Likes"];
+      const joinLinks = arr => (arr || []).map(x => `${x.url} (${x.likes} likes)`).join(" | ");
+      const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [
+        headers.join(","),
+        ...rows.map(e => [e.date, e.telegram, joinLinks(e.posts), joinLinks(e.comments), joinLinks(e.shills), sumLikes(e)].map(csvCell).join(","))
+      ].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "ambassador_daily_report.csv";
+      a.click();
+    }
+
+    resetLinkContainers();
+    loadData();
+    setInterval(() => { if (syncUrl) loadData(); }, 15000);
+  </script>
+</body>
+</html>
